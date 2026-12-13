@@ -311,7 +311,7 @@ function newsCards(){const out=[];if(!NEWS||!NEWS.items||!NEWS.items.length)retu
   const c=document.createElement('section');c.className='c nc';
   c.innerHTML=`<div class="tag"><i style="background:#fff"></i>${ZI[dt.getDay()]}, ${D} ${LU[M-1]}</div><h2>Știrile ${when}</h2><p>${nl} din lume, ${no} de pe internet. Dă scroll, apoi intră feed-ul normal.</p><div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div><div class="hint">dă scroll în sus · pune și muzică ↙</div>`;out.push(c);
   NEWS.items.forEach(it=>{const d=document.createElement('section');const on=it.c==='online';d.className='c n big'+(on?' on2':'');
-    d.innerHTML=`${MEDIA&&/^[\w-]{11}$/.test(it.y||'')?`<button class="yt" data-y="${it.y}" aria-label="Pornește clipul"><img src="https://i.ytimg.com/vi/${it.y}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span></button>`:ICO[it.i]?`<svg class="ill" viewBox="0 0 100 100" aria-hidden="true">${ICO[it.i]}</svg>`:''}<div class="tag"><i></i>${on?'pe internet':'în lume'}</div><h2>${esc(it.t)}</h2><p>${esc(it.x)}</p>${it.v?`<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(it.v)}" target="_blank" rel="noopener">▶ Vezi clipul</a>`:''}${it.u&&/^https:\/\//.test(it.u)?`<a href="${esc(it.u)}" target="_blank" rel="noopener">sursa: ${esc(it.s||'link')} ↗</a>`:''}<div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div>`;out.push(d)});
+    d.innerHTML=`${MEDIA&&/^[\w-]{11}$/.test(it.y||'')?`<button class="yt" data-y="${it.y}" aria-label="Pornește clipul"><img src="https://i.ytimg.com/vi/${it.y}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span></button>`:ICO[it.i]?`<svg class="ill" viewBox="0 0 100 100" aria-hidden="true">${ICO[it.i]}</svg>`:''}<div class="tag"><i></i>${on?'pe internet':'în lume'}</div><h2>${esc(it.t)}</h2><p>${esc(it.x)}</p>${it.v&&!MEDIA?`<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(it.v)}" target="_blank" rel="noopener">▶ Vezi clipul</a>`:''}${it.u&&/^https:\/\//.test(it.u)?`<a href="${esc(it.u)}" target="_blank" rel="noopener">sursa: ${esc(it.s||'link')} ↗</a>`:''}<div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div>`;out.push(d)});
   return out}
 function card(t){
   let h='',cls=t;
@@ -358,7 +358,7 @@ feed.addEventListener('submit',e=>{
 feed.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.closest('form'))return;
   const c=b.closest('.c');
-  if(b.classList.contains('yt')){const f=document.createElement('iframe');f.className='yt';f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.y+'?autoplay=1&playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;b.replaceWith(f);return}
+  if(b.classList.contains('yt')){const f=document.createElement('iframe');f.className='yt';f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.y+'?autoplay=1&playsinline=1&rel=0&iv_load_policy=3';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;b.replaceWith(f);return}
   if(b.parentElement.classList.contains('bd')){chess(b);return}
   if(b.classList.contains('mst')||b.classList.contains('mo')){mathG(b);return}
   if(b.classList.contains('st')||b.classList.contains('tg')){aim(b);return}
