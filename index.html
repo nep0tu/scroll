@@ -87,6 +87,8 @@ p{margin:0;max-width:38ch;font-size:17px;opacity:.92;position:relative;z-index:1
 .n.on2 a.vid{background:#ffd400;color:#111}
 .n a.vid+a{margin-top:4px}
 .yt{display:block;position:relative;width:100%;max-width:440px;aspect-ratio:16/9;border:0;padding:0;border-radius:16px;overflow:hidden;background:#000;margin-bottom:16px;z-index:1;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt .snd{position:absolute;left:10px;bottom:10px;border:0;border-radius:999px;background:#fff;color:#111;font:700 14px Inter,sans-serif;padding:0 14px;min-height:40px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .yt img{width:100%;height:100%;object-fit:cover;display:block}
 .yt .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:26px;display:grid;place-items:center;padding-left:4px}
 #top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;pointer-events:none;font-weight:700;font-size:14px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
@@ -304,6 +306,14 @@ trophy:'<path d="M30 18h40v22a20 20 0 0 1-40 0z" fill="#f59e0b"/><path d="M30 24
 block:'<polygon points="50,14 84,32 50,50 16,32" fill="#4ade80"/><polygon points="16,32 50,50 50,88 16,70" fill="#92400e"/><polygon points="84,32 50,50 50,88 84,70" fill="#78350f"/><polygon points="16,32 50,50 50,58 16,40" fill="#22c55e"/><polygon points="84,32 50,50 50,58 84,40" fill="#16a34a"/>',
 tv:'<rect x="12" y="24" width="76" height="52" rx="8" fill="#111827"/><rect x="18" y="30" width="64" height="40" rx="4" fill="#38bdf8"/><path d="M38 12l12 12 12-12" stroke="#111827" stroke-width="5" fill="none"/><circle cx="50" cy="50" r="10" fill="#fff" opacity=".8"/>',
 chart:'<rect x="16" y="56" width="16" height="26" rx="3" fill="#f43f5e"/><rect x="42" y="36" width="16" height="46" rx="3" fill="#facc15"/><rect x="68" y="18" width="16" height="64" rx="3" fill="#22c55e"/>'};
+const thumb=id=>`<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span>`;
+let ytSound=false;
+function ytOn(el){if(el._on)return;el._on=1;const id=el.dataset.y;
+  el.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&iv_load_policy=3&enablejsapi=1&loop=1&playlist=${id}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>${ytSound?'':'<button class="snd">🔊 Dă-i sonor</button>'}`;
+  if(ytSound){const fr=el.querySelector('iframe');fr.addEventListener('load',()=>setTimeout(()=>ytCmd(fr,'unMute'),400))}}
+function ytOff(el){if(!el._on)return;el._on=0;el.innerHTML=thumb(el.dataset.y)}
+function ytCmd(fr,fn){try{fr.contentWindow.postMessage(JSON.stringify({event:'command',func:fn,args:[]}),'*')}catch(e){}}
+const yio=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)ytOn(e.target);else ytOff(e.target)}},{threshold:.6});
 function newsCards(){const out=[];if(!NEWS||!NEWS.items||!NEWS.items.length)return out;
   const [Y,M,D]=NEWS.d.split('-').map(Number),dt=new Date(Y,M-1,D),now=new Date(),td=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const ago=Math.round((td-dt)/864e5),when=ago<=0?'de azi':ago===1?'de ieri':'din '+D+' '+LU[M-1];
@@ -311,7 +321,7 @@ function newsCards(){const out=[];if(!NEWS||!NEWS.items||!NEWS.items.length)retu
   const c=document.createElement('section');c.className='c nc';
   c.innerHTML=`<div class="tag"><i style="background:#fff"></i>${ZI[dt.getDay()]}, ${D} ${LU[M-1]}</div><h2>Știrile ${when}</h2><p>${nl} din lume, ${no} de pe internet. Dă scroll, apoi intră feed-ul normal.</p><div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div><div class="hint">dă scroll în sus · pune și muzică ↙</div>`;out.push(c);
   NEWS.items.forEach(it=>{const d=document.createElement('section');const on=it.c==='online';d.className='c n big'+(on?' on2':'');
-    d.innerHTML=`${MEDIA&&/^[\w-]{11}$/.test(it.y||'')?`<button class="yt" data-y="${it.y}" aria-label="Pornește clipul"><img src="https://i.ytimg.com/vi/${it.y}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span></button>`:ICO[it.i]?`<svg class="ill" viewBox="0 0 100 100" aria-hidden="true">${ICO[it.i]}</svg>`:''}<div class="tag"><i></i>${on?'pe internet':'în lume'}</div><h2>${esc(it.t)}</h2><p>${esc(it.x)}</p>${it.v&&!MEDIA?`<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(it.v)}" target="_blank" rel="noopener">▶ Vezi clipul</a>`:''}${it.u&&/^https:\/\//.test(it.u)?`<a href="${esc(it.u)}" target="_blank" rel="noopener">sursa: ${esc(it.s||'link')} ↗</a>`:''}<div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div>`;out.push(d)});
+    d.innerHTML=`${MEDIA&&/^[\w-]{11}$/.test(it.y||'')?`<div class="yt" data-y="${it.y}">${thumb(it.y)}</div>`:ICO[it.i]?`<svg class="ill" viewBox="0 0 100 100" aria-hidden="true">${ICO[it.i]}</svg>`:''}<div class="tag"><i></i>${on?'pe internet':'în lume'}</div><h2>${esc(it.t)}</h2><p>${esc(it.x)}</p>${it.v&&!MEDIA?`<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(it.v)}" target="_blank" rel="noopener">▶ Vezi clipul</a>`:''}${it.u&&/^https:\/\//.test(it.u)?`<a href="${esc(it.u)}" target="_blank" rel="noopener">sursa: ${esc(it.s||'link')} ↗</a>`:''}<div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div>`;d.querySelectorAll('.yt').forEach(x=>yio.observe(x));out.push(d)});
   return out}
 function card(t){
   let h='',cls=t;
@@ -356,9 +366,10 @@ feed.addEventListener('submit',e=>{
   else rec.textContent=`${v}? Mai ${v<N?'mare':'mic'}. (încercarea ${c})`;
 });
 feed.addEventListener('click',e=>{
+  const yv=e.target.closest('.yt');if(yv&&!yv._on){ytOn(yv);return}
   const b=e.target.closest('button');if(!b||b.closest('form'))return;
   const c=b.closest('.c');
-  if(b.classList.contains('yt')){const f=document.createElement('iframe');f.className='yt';f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.y+'?autoplay=1&playsinline=1&rel=0&iv_load_policy=3';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;b.replaceWith(f);return}
+  if(b.classList.contains('snd')){const fr=b.parentElement.querySelector('iframe');ytSound=true;ytCmd(fr,'unMute');ytCmd(fr,'playVideo');b.remove();if(typeof on!=='undefined'&&on)mu.click();return}
   if(b.parentElement.classList.contains('bd')){chess(b);return}
   if(b.classList.contains('mst')||b.classList.contains('mo')){mathG(b);return}
   if(b.classList.contains('st')||b.classList.contains('tg')){aim(b);return}
