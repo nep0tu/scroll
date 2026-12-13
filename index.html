@@ -89,6 +89,12 @@ p{margin:0;max-width:38ch;font-size:17px;opacity:.92;position:relative;z-index:1
 .yt{display:block;position:relative;width:100%;max-width:440px;aspect-ratio:16/9;border:0;padding:0;border-radius:16px;overflow:hidden;background:#000;margin-bottom:16px;z-index:1;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .yt .snd{position:absolute;left:10px;bottom:10px;border:0;border-radius:999px;background:#fff;color:#111;font:700 14px Inter,sans-serif;padding:0 14px;min-height:40px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.tk{background:#000;color:#fff;justify-content:flex-start;padding-top:64px}.tk::after,.tk::before{display:none}
+.ttk{position:relative;z-index:1;height:min(66vh,calc((100vw - 100px)*16/9));aspect-ratio:9/16;max-width:100%;border-radius:16px;overflow:hidden;background:#161616;cursor:pointer}
+.ttk iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ttk .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:26px;display:grid;place-items:center;padding-left:4px}
+.ttk .snd{position:absolute;left:10px;bottom:10px;border:0;border-radius:999px;background:#fff;color:#111;font:700 14px Inter,sans-serif;padding:0 14px;min-height:40px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.tkc{margin-top:12px;font-weight:600;font-size:15px;max-width:34ch}
 .yt img{width:100%;height:100%;object-fit:cover;display:block}
 .yt .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:26px;display:grid;place-items:center;padding-left:4px}
 #top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;pointer-events:none;font-weight:700;font-size:14px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
@@ -308,19 +314,23 @@ tv:'<rect x="12" y="24" width="76" height="52" rx="8" fill="#111827"/><rect x="1
 chart:'<rect x="16" y="56" width="16" height="26" rx="3" fill="#f43f5e"/><rect x="42" y="36" width="16" height="46" rx="3" fill="#facc15"/><rect x="68" y="18" width="16" height="64" rx="3" fill="#22c55e"/>'};
 const thumb=id=>`<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span>`;
 let ytSound=false;
-function ytOn(el){if(el._on)return;el._on=1;const id=el.dataset.y;
+function ytOn(el){if(el._on)return;if(el.classList.contains('ttk'))return tkOn(el);el._on=1;const id=el.dataset.y;
   el.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&iv_load_policy=3&enablejsapi=1&loop=1&playlist=${id}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>${ytSound?'':'<button class="snd">🔊 Dă-i sonor</button>'}`;
   if(ytSound){const fr=el.querySelector('iframe');fr.addEventListener('load',()=>setTimeout(()=>ytCmd(fr,'unMute'),400))}}
-function ytOff(el){if(!el._on)return;el._on=0;el.innerHTML=thumb(el.dataset.y)}
+function ytOff(el){if(!el._on)return;el._on=0;el.innerHTML=el.classList.contains('ttk')?'<span class="pl">▶</span>':thumb(el.dataset.y)}
+function tkCmd(fr,t){try{fr.contentWindow.postMessage({'x-tiktok-player':true,type:t},'*')}catch(e){}}
+function tkOn(el){el._on=1;const k=el.dataset.k;
+  el.innerHTML=`<iframe src="https://www.tiktok.com/player/v1/${k}?autoplay=1&muted=1&loop=1&music_info=0&description=0&rel=0&closed_caption=0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>${ytSound?'':'<button class="snd">🔊 Dă-i sonor</button>'}`;
+  if(ytSound){const fr=el.querySelector('iframe');fr.addEventListener('load',()=>setTimeout(()=>{tkCmd(fr,'unMute');tkCmd(fr,'play')},800))}}
 function ytCmd(fr,fn){try{fr.contentWindow.postMessage(JSON.stringify({event:'command',func:fn,args:[]}),'*')}catch(e){}}
 const yio=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)ytOn(e.target);else ytOff(e.target)}},{threshold:.6});
 function newsCards(){const out=[];if(!NEWS||!NEWS.items||!NEWS.items.length)return out;
   const [Y,M,D]=NEWS.d.split('-').map(Number),dt=new Date(Y,M-1,D),now=new Date(),td=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const ago=Math.round((td-dt)/864e5),when=ago<=0?'de azi':ago===1?'de ieri':'din '+D+' '+LU[M-1];
-  const nl=NEWS.items.filter(i=>i.c==='lume').length,no=NEWS.items.length-nl;
+  const nl=NEWS.items.filter(i=>i.c==='lume').length,no=NEWS.items.filter(i=>i.c==='online').length,nt=MEDIA?NEWS.items.filter(i=>i.c==='tiktok').length:0;
   const c=document.createElement('section');c.className='c nc';
-  c.innerHTML=`<div class="tag"><i style="background:#fff"></i>${ZI[dt.getDay()]}, ${D} ${LU[M-1]}</div><h2>Știrile ${when}</h2><p>${nl} din lume, ${no} de pe internet. Dă scroll, apoi intră feed-ul normal.</p><div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div><div class="hint">dă scroll în sus · pune și muzică ↙</div>`;out.push(c);
-  NEWS.items.forEach(it=>{const d=document.createElement('section');const on=it.c==='online';d.className='c n big'+(on?' on2':'');
+  c.innerHTML=`<div class="tag"><i style="background:#fff"></i>${ZI[dt.getDay()]}, ${D} ${LU[M-1]}</div><h2>Știrile ${when}</h2><p>${nl} din lume, ${no} de pe internet${nt?`, ${nt} TikTok-uri`:''}. Dă scroll, apoi intră feed-ul normal.</p><div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div><div class="hint">dă scroll în sus · pune și muzică ↙</div>`;out.push(c);
+  NEWS.items.forEach(it=>{const d=document.createElement('section');if(it.c==='tiktok'){if(!MEDIA||!/^\d{15,22}$/.test(it.k||''))return;d.className='c tk';d.innerHTML=`<div class="tag"><i></i>TikTok · ${esc(it.s||'')}</div><div class="ttk" data-k="${it.k}"><span class="pl">▶</span></div><p class="tkc">${esc(it.t)}</p><div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div>`;yio.observe(d.querySelector('.ttk'));out.push(d);return}const on=it.c==='online';d.className='c n big'+(on?' on2':'');
     d.innerHTML=`${MEDIA&&/^[\w-]{11}$/.test(it.y||'')?`<div class="yt" data-y="${it.y}">${thumb(it.y)}</div>`:ICO[it.i]?`<svg class="ill" viewBox="0 0 100 100" aria-hidden="true">${ICO[it.i]}</svg>`:''}<div class="tag"><i></i>${on?'pe internet':'în lume'}</div><h2>${esc(it.t)}</h2><p>${esc(it.x)}</p>${it.v&&!MEDIA?`<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(it.v)}" target="_blank" rel="noopener">▶ Vezi clipul</a>`:''}${it.u&&/^https:\/\//.test(it.u)?`<a href="${esc(it.u)}" target="_blank" rel="noopener">sursa: ${esc(it.s||'link')} ↗</a>`:''}<div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div>`;d.querySelectorAll('.yt').forEach(x=>yio.observe(x));out.push(d)});
   return out}
 function card(t){
@@ -366,10 +376,10 @@ feed.addEventListener('submit',e=>{
   else rec.textContent=`${v}? Mai ${v<N?'mare':'mic'}. (încercarea ${c})`;
 });
 feed.addEventListener('click',e=>{
-  const yv=e.target.closest('.yt');if(yv&&!yv._on){ytOn(yv);return}
+  const yv=e.target.closest('.yt,.ttk');if(yv&&!yv._on){ytOn(yv);return}
   const b=e.target.closest('button');if(!b||b.closest('form'))return;
   const c=b.closest('.c');
-  if(b.classList.contains('snd')){const fr=b.parentElement.querySelector('iframe');ytSound=true;ytCmd(fr,'unMute');ytCmd(fr,'playVideo');b.remove();if(typeof on!=='undefined'&&on)mu.click();return}
+  if(b.classList.contains('snd')){const fr=b.parentElement.querySelector('iframe');ytSound=true;if(b.parentElement.classList.contains('ttk')){tkCmd(fr,'unMute');tkCmd(fr,'play')}else{ytCmd(fr,'unMute');ytCmd(fr,'playVideo')}b.remove();if(typeof on!=='undefined'&&on)mu.click();return}
   if(b.parentElement.classList.contains('bd')){chess(b);return}
   if(b.classList.contains('mst')||b.classList.contains('mo')){mathG(b);return}
   if(b.classList.contains('st')||b.classList.contains('tg')){aim(b);return}
