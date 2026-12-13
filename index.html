@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scroll de plictiseală</title>
+<meta name="claude:search" content="Un feed vertical infinit, gen TikTok, cu carduri pe tot ecranul: fapte random, quiz-uri, adevărat sau fals, dileme de tip ai prefera, ghicitori, gânduri de duș, horoscop amuzant, puzzle-uri de șah cu mat într-o mutare, ghicit steaguri, animații hipnotice, știrile zilei din lume și de pe internet, și mini-jocuri de reflexe, tap-uri, calcul rapid, ochit ținte și ghicit numărul, cu XP, niveluri și combo-uri. Are muzică generată live în pagină, în patru stiluri (lo-fi, 8-bit, phonk, synthwave), iar cardurile pulsează pe beat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: relaxat, ca un prieten care-ți arată chestii pe telefon
+   IDEA: un feed de story-uri cu boxă în buzunar, fiecare card e un poster plin
+   PICTURE: cardul însuși, culoare plină, cercul din colț pulsează pe beat
+   COLOUR and TYPE: albastru, coral, galben, roz, negru, verde-mentă, mov; Unbounded + Inter
+   LAYOUT: snap vertical, butoane pe dreapta ca pe TikTok, player jos în stânga */
+:root{color-scheme:dark;--ink:#fff;--p:0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0c0c0e;color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain}
+.c{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;flex-direction:column;justify-content:center;padding:72px 76px 110px 24px;overflow:hidden}
+.c::after{content:"";position:absolute;width:140vmin;height:140vmin;border-radius:50%;right:-70vmin;bottom:-80vmin;background:rgba(255,255,255,.08);pointer-events:none;transform:scale(calc(1 + var(--p)*.06));transition:transform .12s}
+.c::before{content:"";position:absolute;width:30vmin;height:30vmin;border-radius:50%;left:-10vmin;top:-8vmin;background:rgba(255,255,255,.07);pointer-events:none;transform:scale(calc(1 + var(--p)*.15));transition:transform .1s}
+.tag{font-weight:700;font-size:14px;opacity:.85;margin-bottom:14px;display:flex;gap:8px;align-items:center}
+.tag i{width:10px;height:10px;border-radius:50%;background:currentColor;display:inline-block}
+h2{font:800 clamp(26px,7vw,44px)/1.1 Unbounded,sans-serif;margin:0 0 18px;text-wrap:balance;max-width:20ch;position:relative;z-index:1}
+.big h2{font-size:clamp(24px,6.4vw,38px);max-width:24ch}
+p{margin:0;max-width:38ch;font-size:17px;opacity:.92;position:relative;z-index:1}
+.opts{display:grid;gap:10px;margin-top:8px;max-width:440px;position:relative;z-index:1}
+.opts.two{grid-template-columns:1fr 1fr}
+.opts button,.rev{font:600 17px Inter,sans-serif;min-height:52px;border-radius:16px;border:2px solid currentColor;background:transparent;color:inherit;padding:10px 16px;text-align:left;cursor:pointer}
+.opts.two button{text-align:center}
+.opts button.ok{background:#fff;color:#111;border-color:#fff}
+.opts button.no{opacity:.45;text-decoration:line-through}
+.opts button.pick{background:#111;color:#fff;border-color:#111}
+.rev{margin-top:18px;align-self:flex-start;position:relative;z-index:1}
+.ans{margin-top:16px;font:800 22px/1.2 Unbounded,sans-serif;max-width:22ch;position:relative;z-index:1}
+.expl{margin-top:14px}
+.side{position:absolute;right:12px;bottom:110px;display:grid;gap:14px;z-index:2}
+.side button{width:52px;height:52px;border-radius:50%;border:0;background:rgba(0,0,0,.28);color:#fff;cursor:pointer;display:grid;place-items:center}
+.side button.on{background:#fff;color:#ff2d55}
+.side svg{width:26px;height:26px}
+.f{background:#2457f5}.q{background:#ff5b3a}.w{background:#ffc928;color:#16130a}.r{background:#ff4f9a}.s{background:#18181b}.x{background:#f4f4f5;color:#111}.a{background:#12b5a5}.h{background:#6d3df2}.t{background:#111827}.g{background:#ff8a00;color:#1a0f00}
+.w .side button,.x .side button,.g .side button{background:rgba(0,0,0,.12);color:#111}
+.w .side button.on,.x .side button.on,.g .side button.on{background:#111;color:#ff2d55}
+.pad{width:100%;max-width:440px;height:200px;border-radius:24px;border:0;font:800 22px Unbounded,sans-serif;color:#fff;background:#111;cursor:pointer;position:relative;z-index:1;margin-top:10px;touch-action:manipulation}
+.pad.go{background:#16a34a}.pad.bad{background:#dc2626}
+.t .pad{background:#ff2d55}.t .pad.done{background:#374151}
+.gu{display:flex;gap:10px;margin-top:10px;max-width:440px;position:relative;z-index:1}
+.gu input{flex:1;font:700 22px Unbounded,sans-serif;min-height:56px;border-radius:16px;border:2px solid #1a0f00;background:rgba(255,255,255,.35);color:#1a0f00;padding:0 16px;width:100%}
+.gu button{font:700 17px Inter,sans-serif;min-height:56px;border-radius:16px;border:0;background:#1a0f00;color:#fff;padding:0 18px;cursor:pointer}
+.rec{margin-top:12px;font-weight:700}
+.k{background:#3b2a1a}.fl{background:#0f766e}.v{background:#07070c}.m{background:#1e40af}.ai{background:#be123c}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,360px);aspect-ratio:1;border-radius:10px;overflow:hidden;position:relative;z-index:1;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.bd button{border:0;padding:0;min-height:0;overflow:hidden;display:grid;place-items:center;font-size:min(8.4vw,38px);line-height:1;cursor:pointer;font-family:"Segoe UI Symbol","DejaVu Sans",serif}
+.bd .l{background:#ecd9b4}.bd .d{background:#b07f50}
+.bd .sel{box-shadow:inset 0 0 0 4px #ffd400}.bd .hit{box-shadow:inset 0 0 0 4px #22c55e}
+.pw{color:#fff;-webkit-text-stroke:1.2px #111;text-shadow:0 2px 2px rgba(0,0,0,.35)}.pb{color:#111}
+.flag{width:min(100%,300px);aspect-ratio:3/2;border-radius:10px;position:relative;z-index:1;box-shadow:0 10px 30px rgba(0,0,0,.35);margin-bottom:16px;overflow:hidden;border:1px solid rgba(255,255,255,.25)}
+.flag b{position:absolute;top:50%;width:40%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+.cv{position:absolute;inset:0;width:100%;height:100%}
+.v{justify-content:flex-start}.v::after{display:none}.v .tag,.v h2{position:relative;z-index:1;text-shadow:0 2px 12px #000}
+.big1{font:800 clamp(36px,11vw,60px)/1 Unbounded,sans-serif;margin:6px 0 14px;position:relative;z-index:1}
+.area{width:100%;max-width:440px;height:min(46vh,340px);border-radius:24px;background:rgba(0,0,0,.25);position:relative;z-index:1;overflow:hidden;margin-top:6px}
+.area .tg{position:absolute;width:56px;height:56px;border-radius:50%;border:0;background:radial-gradient(circle,#fff 0 22%,#ffd400 23% 45%,#fff 46% 62%,#111 63%);transform:translate(-50%,-50%);cursor:pointer;animation:pop .18s}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.2)}}
+.area .st{position:absolute;inset:0;border:0;background:transparent;color:#fff;font:800 22px Unbounded,sans-serif;cursor:pointer}
+#xp{display:grid;gap:4px;justify-items:end}
+#xpb{width:110px;height:5px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden}
+#xpb i{display:block;height:100%;width:0;background:#ffd400;transition:width .4s}
+#toast{position:fixed;top:64px;left:50%;transform:translate(-50%,-20px);opacity:0;z-index:9;background:#ffd400;color:#111;font:800 15px Unbounded,sans-serif;padding:10px 18px;border-radius:999px;pointer-events:none;transition:.25s;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.lv{background:#fff;font-size:20px;padding:14px 24px}
+.n{background:#fff;color:#111}.n.on2{background:#111;color:#fff}
+.n .side button{background:rgba(0,0,0,.1);color:#111}.n.on2 .side button{background:rgba(255,255,255,.15);color:#fff}
+.n .tag i{background:#e11d48}.n.on2 .tag i{background:#ffd400}
+.n a{color:inherit;font-weight:700;font-size:14px;margin-top:16px;opacity:.7;position:relative;z-index:1;align-self:flex-start;padding:10px 0}
+.nc{background:#e11d48}
+.nc h2{font-size:clamp(34px,10vw,58px)}
+.ill{width:104px;height:104px;margin-bottom:16px;position:relative;z-index:1;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25));animation:ill 3s ease-in-out infinite}
+@keyframes ill{50%{transform:translateY(-6px) rotate(-3deg)}}
+.n a.vid{opacity:1;font-size:16px;background:#e11d48;color:#fff;border-radius:999px;padding:12px 20px;margin-top:18px;text-decoration:none}
+.n.on2 a.vid{background:#ffd400;color:#111}
+.n a.vid+a{margin-top:4px}
+.yt{display:block;position:relative;width:100%;max-width:440px;aspect-ratio:16/9;border:0;padding:0;border-radius:16px;overflow:hidden;background:#000;margin-bottom:16px;z-index:1;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.yt img{width:100%;height:100%;object-fit:cover;display:block}
+.yt .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:26px;display:grid;place-items:center;padding-left:4px}
+#top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;pointer-events:none;font-weight:700;font-size:14px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+#top b{font:800 16px Unbounded,sans-serif}
+.hint{position:absolute;bottom:90px;left:0;right:0;text-align:center;font-size:14px;opacity:.7;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#pl{position:fixed;left:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 80px)}
+#pl button{display:flex;align-items:center;gap:8px;border:0;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font:700 14px Inter,sans-serif;padding:0 14px;min-height:44px;cursor:pointer;backdrop-filter:blur(8px);white-space:nowrap}
+#pl button.on{background:#fff;color:#111}
+.eq{display:flex;gap:2px;align-items:flex-end;height:14px}
+.eq s{width:3px;height:4px;background:currentColor;border-radius:2px}
+.on .eq s{animation:eq .9s ease-in-out infinite}
+.on .eq s:nth-child(2){animation-delay:.3s}.on .eq s:nth-child(3){animation-delay:.6s}
+@keyframes eq{50%{height:14px}}
+#sec{font-size:13px;font-weight:600;opacity:.8;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+</style>
+<div id="top"><b>scroll.</b><div id="xp"><span id="cnt">niv 1 · 0 XP</span><span id="xpb"><i></i></span></div></div>
+<div id="toast"></div>
+<div id="feed"></div>
+<div id="pl"><button id="mu" aria-label="Pornește muzica"><span class="eq"><s></s><s></s><s></s></span><span id="ml">muzică</span></button><button id="st" aria-label="Schimbă stilul">stil: <span id="sn">lo-fi</span></button><span id="sec"></span></div>
+<script>
+{
+const F=[
+["Caracatițele au trei inimi","Două pompează sângele prin branhii, una prin restul corpului. Și sângele lor e albastru, pentru că e pe bază de cupru, nu de fier."],
+["Cleopatra e mai aproape de tine decât de piramide","Marea Piramidă era deja veche de vreo 2.500 de ani când s-a născut Cleopatra. Între ea și aterizarea pe Lună sunt mai puțini ani."],
+["Rechinii sunt mai bătrâni decât copacii","Rechinii există de vreo 450 de milioane de ani. Primii copaci au apărut cu zeci de milioane de ani mai târziu."],
+["Oxford e mai vechi decât aztecii","La Oxford se preda deja pe la 1096. Tenochtitlan, capitala aztecă, a fost fondat abia în 1325."],
+["O zi pe Venus e mai lungă decât un an pe Venus","Venus se rotește atât de încet în jurul axei încât face ocolul Soarelui mai repede decât o rotație completă."],
+["Pe Marte apusul e albastru","Praful fin din atmosfera marțiană împrăștie lumina altfel decât pe Pământ, așa că în jurul Soarelui care apune cerul bate în albastru."],
+["Mai multe partide de șah decât atomi","Numărul estimat de partide posibile (cam 10 la puterea 120) e mult peste numărul de atomi din universul observabil (cam 10 la 80)."],
+["Vombatul face caca cubică","Intestinul lui are zone cu elasticitate diferită care modelează cuburi. Le folosește ca să-și marcheze teritoriul, pentru că nu se rostogolesc."],
+["Bananele sunt ușor radioactive","Au potasiu, iar o mică parte din potasiul natural e izotopul radioactiv K-40. N-ai stres, ar trebui să mănânci milioane deodată."],
+["Fulgerul e mai fierbinte decât Soarele","Un fulger încălzește aerul la vreo 30.000 de grade. Suprafața Soarelui are în jur de 5.500."],
+["Flamingo se nasc gri","Devin roz din cauza pigmenților din alge și crustaceele pe care le mănâncă. Fără dieta asta, se decolorează."],
+["Girafa are tot 7 vertebre la gât","Exact câte ai și tu. Doar că fiecare a ei are cam 25 de centimetri."],
+["Lacul Roșu e un accident","S-a format în 1837, când o alunecare de teren a blocat un pârâu. Trunchiurile care ies din apă sunt pădurea înecată atunci."],
+["Peștera Movile, izolată de milioane de ani","Peștera de lângă Mangalia a stat închisă vreo 5 milioane de ani. Are zeci de specii care nu există nicăieri altundeva."],
+["Palatul Parlamentului e greu rău","E printre cele mai grele clădiri din lume și se scufundă puțin câte puțin în sol, cu câțiva milimetri pe an."],
+["Transfăgărășanul, „cel mai bun drum din lume”","Așa l-au numit cei de la Top Gear în 2009, după ce l-au condus. De atunci e plin de turiști cu mașini sport vara."],
+["Steagul României și al Ciadului","Sunt aproape identice, diferă doar o nuanță de albastru. Ciadul a zis că nu-l schimbă."],
+["Nintendo e din 1889","A început ca firmă de cărți de joc în Japonia. A încercat și taxiuri, și hoteluri, înainte de jocuri video."],
+["Primul video de pe YouTube","„Me at the zoo”, 2005, 19 secunde cu un tip care zice că elefanții au trompe lungi. Atât. Istorie."],
+["Bebelușii au mai multe oase","Te naști cu vreo 270-300 de bucăți. Multe se sudează între ele, iar ca adult rămâi cu 206."],
+["Koala au amprente ca oamenii","Seamănă atât de tare cu ale noastre încât, teoretic, ar putea încurca o anchetă la locul crimei."],
+["Căpșuna nu e boabă, banana e","Botanic, banana e o bacă. Căpșuna nici măcar nu e un fruct adevărat: semințele de pe ea sunt fructele."],
+["Arahidele nu sunt nuci","Sunt leguminoase, rude cu fasolea și mazărea. Cresc în pământ, nu în copaci."],
+["Lumina Soarelui e veche de 8 minute","Cam atât îi ia să ajungă la noi. Dacă Soarele ar dispărea acum, ai afla abia peste 8 minute."],
+["Un an pe Neptun","Neptun face un tur complet al Soarelui în vreo 165 de ani tereștri. De la descoperirea lui în 1846 a făcut fix unul."],
+["Creierul tău e un consumator","Are doar vreo 2% din greutatea corpului, dar înghite cam 20% din energie. Inclusiv acum, când dai scroll."],
+["Cel mai scurt război","Anglia contra Zanzibar, 1896. A durat în jur de 40 de minute."],
+["Fluturii gustă cu picioarele","Au receptori de gust pe picioare, așa că știu dacă o frunză e bună doar călcând pe ea."],
+["Rechinii schimbă mii de dinți","Dinții le cad tot timpul și cresc alții din rândurile din spate, ca pe o bandă rulantă."],
+["Inima balenei albastre","Cântărește în jur de 180 de kilograme. E cel mai mare animal care a trăit vreodată."],
+["Minecraft, regele","Cu peste 300 de milioane de copii vândute, e cel mai vândut joc video din toate timpurile."],
+["Vidrele se țin de mână când dorm","Ca să nu-i ia curentul pe fiecare în altă parte. Literalmente mai romantice decât jumătate din oameni."],
+["Corbii țin minte fețe","Corbii și ciorile pot recunoaște oameni care le-au făcut rău și le „spun” și altor ciori. Nu te pune cu ele."],
+["Spațiul are miros","Astronauții zic că după ieșirile în spațiu costumele miros a metal încins și a friptură arsă."],
+["Pe Lună sunt urme vechi de 50 de ani","Fără vânt și ploaie, pașii astronauților Apollo sunt probabil tot acolo, exact cum i-au lăsat."],
+["Pisicile nu simt gustul dulce","Le lipsește receptorul pentru dulce. Deci dacă pisica îți fură prăjitura, o face din principiu."],
+["Un nor obișnuit cântărește sute de tone","Un cumulus mediu are în el apă de ordinul a câteva sute de tone. Plutește pentru că picăturile sunt minuscule și răsfirate."]
+];
+const Q=[
+["Care e cel mai înalt vârf din România?",["Negoiu","Moldoveanu","Omu","Parângul Mare"],1],
+["Câte pătrate are o tablă de șah?",["32","64","81","100"],1],
+["Ce organ produce insulina?",["Ficatul","Rinichiul","Pancreasul","Splina"],2],
+["Ce bază azotată NU apare în ADN?",["Adenina","Timina","Citozina","Uracilul"],3],
+["Cât face log₂(1024)?",["8","10","12","512"],1],
+["Capitala Australiei e…",["Sydney","Melbourne","Canberra","Perth"],2],
+["Simbolul chimic al aurului?",["Ag","Au","Gd","Ar"],1],
+["Cine a creat C++?",["Linus Torvalds","Bjarne Stroustrup","Dennis Ritchie","Bill Gates"],1],
+["Care e cea mai mare planetă?",["Saturn","Neptun","Jupiter","Uranus"],2],
+["Care e cel mai mic os din corp?",["Scărița","Ciocanul","Falanga","Rotula"],0],
+["Câți biți are un byte?",["4","8","16","32"],1],
+["Cât face 0! (zero factorial)?",["0","1","Nu există","∞"],1],
+["Ce gaz absorb plantele la fotosinteză?",["Oxigen","Azot","Dioxid de carbon","Heliu"],2],
+["Cel mai rapid animal terestru?",["Leul","Ghepardul","Antilopa","Calul"],1],
+["Ce țară are cele mai multe fusuri orare?",["Rusia","SUA","China","Franța"],3],
+["Prin ce munți trece Transfăgărășanul?",["Bucegi","Făgăraș","Rodnei","Retezat"],1],
+["Cât e √144?",["12","14","16","72"],0],
+["Ce organit face cea mai mare parte din ATP?",["Ribozomul","Mitocondria","Nucleul","Lizozomul"],1],
+["Cu ce piesă nu poți da șah-mat singur, doar cu regele?",["Turnul","Dama","Un nebun","Două turnuri"],2]
+];
+const A=[
+["Peștele auriu are memorie de 3 secunde.",0,"Fals. Peștii aurii țin minte lucruri luni de zile și pot fi dresați."],
+["Marele Zid Chinezesc se vede cu ochiul liber din spațiu.",0,"Fals. E lung, dar foarte îngust și de aceeași culoare cu terenul. Astronauții zic că nu-l văd."],
+["Fulgerul nu lovește niciodată de două ori în același loc.",0,"Fals. Empire State Building e lovit de zeci de ori pe an."],
+["Bananele cresc în copaci.",0,"Fals. Bananierul e o plantă ierboasă uriașă, „trunchiul” e făcut din frunze strânse."],
+["Mierea poate rezista mii de ani fără să se strice.",1,"Adevărat. E foarte acidă și are foarte puțină apă, așa că bacteriile n-au ce căuta acolo."],
+["Folosim doar 10% din creier.",0,"Fals. Pe scanări se vede că practic toate zonele lucrează, doar nu toate deodată."],
+["Struțul își bagă capul în nisip când se sperie.",0,"Fals. Se lasă la pământ sau fuge, cu vreo 70 km/h."],
+["Venus e cea mai fierbinte planetă, deși Mercur e mai aproape de Soare.",1,"Adevărat. Atmosfera groasă de CO₂ ține căldura ca o seră, peste 400 de grade."],
+["Taurii se enervează din cauza culorii roșii.",0,"Fals. Taurii nu deosebesc bine roșul, îi enervează mișcarea pânzei."],
+["Napoleon era extrem de scund.",0,"Fals. Avea în jur de 1,69 m, cam media vremii. Mitul vine din confuzia între unitățile de măsură franceze și englezești."],
+["Un an pe Mercur durează 88 de zile.",1,"Adevărat. E cel mai aproape de Soare, așa că se învârte cel mai repede."],
+["Diamantele sunt făcute din carbon.",1,"Adevărat. Același element ca mina de creion, doar aranjat altfel."],
+["Câinii văd doar alb-negru.",0,"Fals. Văd culori, dar mai puține: mai ales albastru și galben."],
+["Liliecii sunt orbi.",0,"Fals. Văd, iar unii văd chiar bine. Ecolocația e doar un bonus."],
+["Inima ta bate de vreo 100.000 de ori pe zi.",1,"Adevărat. Pe la 70 de bătăi pe minut, iese cam atât."]
+];
+const W=[
+["Să poți zbura, dar doar cu 10 km/h","Să fii invizibil, dar doar când nu te uită nimeni"],
+["Wi-Fi perfect pe viață","Să nu mai ai niciodată nevoie de somn"],
+["Să știi toate răspunsurile la Bac","Să ai 10.000 de euro acum"],
+["Să joci șah la 2800 de rating","Să joci fotbal ca un profesionist"],
+["Să vorbești toate limbile","Să vorbești cu animalele"],
+["Să trăiești fără muzică","Să trăiești fără jocuri video"],
+["Să ai buton de pauză la viață","Să ai buton de rewind de 10 secunde"],
+["Să mănânci doar pizza o lună","Să nu mai mănânci pizza niciodată"],
+["Să fii faimos pe TikTok","Să fii bogat, dar nimeni să nu știe de tine"],
+["Să mergi 100 de ani în viitor","Să mergi 100 de ani în trecut"],
+["Telefonul la 1% mereu","Telefonul cu ecranul crăpat mereu"],
+["Să nu mai simți frigul","Să nu mai simți căldura"],
+["Un dragon cât un câine","Un câine cât un dragon"],
+["Să ai muzică de fundal în viața reală","Să ai un narator care comentează tot ce faci"],
+["Să lupți cu un cal cât o rață","Să lupți cu 100 de rațe cât un cal"],
+["Să poți să-ți pui viața pe 2x","Să poți să sari peste reclame în viața reală"]
+];
+const R=[
+["Cu cât iei mai mult din mine, cu atât devin mai mare. Ce sunt?","O groapă"],
+["Am chei, dar nu deschid nicio ușă. Ce sunt?","O tastatură (sau un pian)"],
+["Ce se udă în timp ce usucă?","Prosopul"],
+["Are gât, dar n-are cap. Ce e?","O sticlă"],
+["Cu cât e mai mult din el, cu atât vezi mai puțin. Ce e?","Întunericul"],
+["Ce aleargă tot timpul, dar n-are picioare?","Timpul (sau un râu)"],
+["Ce are un ochi, dar nu vede?","Acul"],
+["Ce poți prinde, dar nu poți arunca?","O răceală"],
+["Ce urcă, dar nu coboară niciodată?","Vârsta"],
+["Sunt al tău, dar ceilalți mă folosesc mai des ca tine. Ce sunt?","Numele tău"],
+["Ce trece prin sticlă fără s-o spargă?","Lumina"],
+["Ce are dinți, dar nu mușcă?","Pieptenele"]
+];
+const S=[
+"Nimeni n-a văzut vreodată propria față direct. Doar poze și oglinzi.",
+"Când zici „mai dau un scroll și mă las”, minți. Inclusiv acum.",
+"Undeva există o poză în care apari în fundal la un străin și n-o să știi niciodată.",
+"Dinozaurii n-au știut niciodată cum arată, de fapt.",
+"Tot ce ai mâncat vreodată s-a transformat, într-un fel, în tine.",
+"Un pește n-are habar că e ud.",
+"Dacă dormi 8 ore pe noapte, ai petrecut deja vreo 6 ani din viață dormind.",
+"Pentru câinele tău, tu ești persoana care dispare misterios și apare cu mâncare.",
+"Noaptea e doar umbra Pământului.",
+"Butonul „închide ușile” din lift e uneori doar de decor. Și apeși oricum.",
+"Fiecare carte pe care o citești e un tip care-ți vorbește în cap fără să deschidă gura.",
+"Muzica din aplicația asta n-a existat niciodată înainte și n-o să mai existe niciodată la fel."
+];
+const H=[
+["Horoscopul tău de azi","Astrele zic că o să deschizi frigiderul de 6 ori și n-o să găsești nimic nou. De fiecare dată."],
+["Horoscopul tău de azi","Mercur e retrograd, deci dacă pierzi la șah nu e vina ta. E a lui Mercur."],
+["Horoscopul tău de azi","Cineva o să-ți scrie „ok.” cu punct. Pregătește-te psihic."],
+["Horoscopul tău de azi","Azi e o zi bună să începi să înveți. Mâine e și ea o zi bună. Știm cum se termină."],
+["Horoscopul tău de azi","O să găsești 5 lei într-o geacă veche. Universul îți datorează mai mult, dar e un început."],
+["Horoscopul tău de azi","Wi-Fi-ul o să cadă exact în momentul cel mai important. Nu e personal. Sau poate e."],
+["Horoscopul tău de azi","O să-ți intre în cap o melodie și o să stea acolo toată ziua fără chirie."],
+["Horoscopul tău de azi","Stelele recomandă să mai dai un scroll. Stelele sunt sponsorizate de aplicația asta."]
+];
+/*NEWS_START*/const NEWS={"d":"2000-01-01","items":[]};/*NEWS_END*/
+const CH=[
+["6k1/5ppp/8/8/8/8/5PPP/3R2K1","w","d1d8","Rd8#","Clasicul mat pe ultima linie. Pionii lui îl închid singuri."],
+["6rk/6pp/8/6N1/8/8/8/6K1","w","g5f7","Nf7#","Mat sufocat: regele e blocat de propriile piese."],
+["r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR","w","h5f7","Qxf7#","Matul școlarului. Câștigă mai multe partide de 400 decât ai crede."],
+["3r2k1/5ppp/8/8/8/8/5PPP/6K1","b","d8d1","Rd1#","Același mat pe ultima linie, de data asta joci cu negrul."],
+["k7/7R/8/8/8/8/8/6RK","w","g1g8","Rg8#","Scara cu turnuri: unul ține rândul 7, celălalt dă mat."],
+["6k1/5ppp/8/8/8/8/1Q3PPP/6K1","w","b2b8","Qb8#","Damă pe ultima linie, regele n-are aer."],
+["7k/7p/5N2/8/8/8/8/6RK","w","g1g8","Rg8#","Calul apără g8, deci regele nu poate lua turnul."],
+["rnbqkbnr/ppppp2p/5p2/6p1/4P3/8/PPPP1PPP/RNBQKBNR","w","d1h5","Qh5#","Matul nebunului: în 3 mutări, după ce negrul a slăbit diagonala."],
+["rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR","b","d8h4","Qh4#","Matul nebunului cu negrul. Cel mai rapid mat posibil, în 2 mutări."],
+["6k1/6p1/6KQ/8/8/8/8/8","w","h6g7","Qxg7#","Dama ia pe g7, iar regele tău o apără."]
+];
+const FL=[
+["România","v",["#002B7F","#FCD116","#CE1126"]],["Ciad","v",["#002664","#FECB00","#C60C30"]],
+["Franța","v",["#0055A4","#FFFFFF","#EF4135"]],["Italia","v",["#009246","#FFFFFF","#CE2B37"]],
+["Irlanda","v",["#169B62","#FFFFFF","#FF883E"]],["Belgia","v",["#000000","#FDDA24","#EF3340"]],
+["Mali","v",["#14B53A","#FCD116","#CE1126"]],["Guineea","v",["#CE1126","#FCD116","#009460"]],
+["Nigeria","v",["#008751","#FFFFFF","#008751"]],["Peru","v",["#D91023","#FFFFFF","#D91023"]],
+["Germania","h",["#000000","#DD0000","#FFCE00"]],["Olanda","h",["#AE1C28","#FFFFFF","#21468B"]],
+["Rusia","h",["#FFFFFF","#0039A6","#D52B1E"]],["Austria","h",["#ED2939","#FFFFFF","#ED2939"]],
+["Ungaria","h",["#CE2939","#FFFFFF","#477050"]],["Bulgaria","h",["#FFFFFF","#00966E","#D62612"]],
+["Estonia","h",["#0072CE","#000000","#FFFFFF"]],["Lituania","h",["#FDB913","#006A44","#C1272D"]],
+["Armenia","h",["#D90012","#0033A0","#F2A800"]],["Ucraina","h",["#0057B7","#FFD700"]],
+["Polonia","h",["#FFFFFF","#DC143C"]],["Japonia","c",["#FFFFFF","#BC002D","50%"]],["Bangladesh","c",["#006A4E","#F42A41","45%"]]
+];
+const heart='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.1 4.4 2.5.8-1.4 2.3-2.5 4.4-2.5 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+const skip='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const feed=document.getElementById('feed'),cnt=document.getElementById('cnt');
+let likes=0,seen=0,n=0;
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+likes=+LS.get('scroll_likes')||0;
+const bag={};
+function take(k,arr){if(!bag[k]||!bag[k].length){bag[k]=arr.map((_,i)=>i).sort(()=>Math.random()-.5)}return arr[bag[k].pop()]}
+const types=['f','f','q','q','a','a','w','r','s','h','f','q','x','t','g','k','k','fl','fl','fl','v','v','m','ai'];
+const PC={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+function boardHTML(fen,side){
+  const g=[];fen.split('/').forEach(r=>{const row=[];for(const ch of r){if(/\d/.test(ch))for(let i=0;i<+ch;i++)row.push('');else row.push(ch)}g.push(row)});
+  let h='';
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){const r=side==='w'?i:7-i,c=side==='w'?j:7-j,p=g[r][c],sq='abcdefgh'[c]+(8-r);
+    const col=p?(p===p.toUpperCase()?'w':'b'):'';h+=`<button class="${(r+c)%2?'d':'l'}" data-sq="${sq}" data-c="${col}">${p?`<span class="p${col}">${PC[p.toLowerCase()]}\uFE0E</span>`:''}</button>`}
+  return h;
+}
+function flagHTML(f){const[,d,c]=f;
+  if(d==='c')return`<div class="flag" style="background:${c[0]}"><b style="background:${c[1]};left:${c[2]}"></b></div>`;
+  const k=c.length,st=c.map((x,i)=>`${x} ${i*100/k}% ${(i+1)*100/k}%`).join(',');
+  return`<div class="flag" style="background:linear-gradient(${d==='v'?'90deg':'180deg'},${st})"></div>`}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const ZI=['duminică','luni','marți','miercuri','joi','vineri','sâmbătă'],LU=['ianuarie','februarie','martie','aprilie','mai','iunie','iulie','august','septembrie','octombrie','noiembrie','decembrie'];
+const MEDIA=/github\.io$/.test(location.hostname);
+const ICO={
+game:'<rect x="12" y="34" width="76" height="40" rx="20" fill="#7c3aed"/><rect x="24" y="48" width="18" height="6" rx="2" fill="#fff"/><rect x="30" y="42" width="6" height="18" rx="2" fill="#fff"/><circle cx="66" cy="46" r="5" fill="#facc15"/><circle cx="76" cy="56" r="5" fill="#22c55e"/><circle cx="62" cy="60" r="5" fill="#f43f5e"/>',
+monkey:'<circle cx="22" cy="46" r="12" fill="#a16207"/><circle cx="78" cy="46" r="12" fill="#a16207"/><circle cx="50" cy="50" r="32" fill="#a16207"/><ellipse cx="50" cy="60" rx="22" ry="18" fill="#fcd9b6"/><circle cx="40" cy="46" r="5" fill="#111"/><circle cx="60" cy="46" r="5" fill="#111"/><path d="M42 66q8 6 16 0" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>',
+robot:'<line x1="50" y1="10" x2="50" y2="24" stroke="#94a3b8" stroke-width="4"/><circle cx="50" cy="10" r="5" fill="#f43f5e"/><rect x="20" y="24" width="60" height="52" rx="12" fill="#94a3b8"/><circle cx="38" cy="46" r="8" fill="#22d3ee"/><circle cx="62" cy="46" r="8" fill="#22d3ee"/><rect x="34" y="62" width="32" height="6" rx="3" fill="#334155"/>',
+film:'<rect x="16" y="40" width="68" height="44" rx="6" fill="#111827"/><path d="M16 26l64-12 4 14-64 12z" fill="#111827"/><path d="M28 24l8 12M44 21l8 12M60 18l8 12" stroke="#fff" stroke-width="5"/><polygon points="44,52 44,74 62,63" fill="#fff"/>',
+music:'<path d="M40 22l38-8v48" stroke="#ec4899" stroke-width="7" fill="none"/><line x1="40" y1="22" x2="40" y2="70" stroke="#ec4899" stroke-width="7"/><ellipse cx="32" cy="72" rx="11" ry="9" fill="#ec4899"/><ellipse cx="70" cy="64" rx="11" ry="9" fill="#ec4899"/>',
+globe:'<circle cx="50" cy="50" r="34" fill="#2563eb"/><path d="M30 34q10-4 14 6t12 6 10 10-6 14M60 22q-4 8 4 12" stroke="#22c55e" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="50" cy="50" r="34" fill="none" stroke="#1e3a8a" stroke-width="3"/>',
+search:'<circle cx="42" cy="42" r="22" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="8"/><line x1="58" y1="58" x2="82" y2="82" stroke="#0ea5e9" stroke-width="10" stroke-linecap="round"/>',
+trophy:'<path d="M30 18h40v22a20 20 0 0 1-40 0z" fill="#f59e0b"/><path d="M30 24H18q0 18 14 18M70 24h12q0 18-14 18" stroke="#f59e0b" stroke-width="5" fill="none"/><rect x="45" y="58" width="10" height="14" fill="#f59e0b"/><rect x="32" y="72" width="36" height="10" rx="3" fill="#b45309"/>',
+block:'<polygon points="50,14 84,32 50,50 16,32" fill="#4ade80"/><polygon points="16,32 50,50 50,88 16,70" fill="#92400e"/><polygon points="84,32 50,50 50,88 84,70" fill="#78350f"/><polygon points="16,32 50,50 50,58 16,40" fill="#22c55e"/><polygon points="84,32 50,50 50,58 84,40" fill="#16a34a"/>',
+tv:'<rect x="12" y="24" width="76" height="52" rx="8" fill="#111827"/><rect x="18" y="30" width="64" height="40" rx="4" fill="#38bdf8"/><path d="M38 12l12 12 12-12" stroke="#111827" stroke-width="5" fill="none"/><circle cx="50" cy="50" r="10" fill="#fff" opacity=".8"/>',
+chart:'<rect x="16" y="56" width="16" height="26" rx="3" fill="#f43f5e"/><rect x="42" y="36" width="16" height="46" rx="3" fill="#facc15"/><rect x="68" y="18" width="16" height="64" rx="3" fill="#22c55e"/>'};
+function newsCards(){const out=[];if(!NEWS||!NEWS.items||!NEWS.items.length)return out;
+  const [Y,M,D]=NEWS.d.split('-').map(Number),dt=new Date(Y,M-1,D),now=new Date(),td=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const ago=Math.round((td-dt)/864e5),when=ago<=0?'de azi':ago===1?'de ieri':'din '+D+' '+LU[M-1];
+  const nl=NEWS.items.filter(i=>i.c==='lume').length,no=NEWS.items.length-nl;
+  const c=document.createElement('section');c.className='c nc';
+  c.innerHTML=`<div class="tag"><i style="background:#fff"></i>${ZI[dt.getDay()]}, ${D} ${LU[M-1]}</div><h2>Știrile ${when}</h2><p>${nl} din lume, ${no} de pe internet. Dă scroll, apoi intră feed-ul normal.</p><div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div><div class="hint">dă scroll în sus · pune și muzică ↙</div>`;out.push(c);
+  NEWS.items.forEach(it=>{const d=document.createElement('section');const on=it.c==='online';d.className='c n big'+(on?' on2':'');
+    d.innerHTML=`${MEDIA&&/^[\w-]{11}$/.test(it.y||'')?`<button class="yt" data-y="${it.y}" aria-label="Pornește clipul"><img src="https://i.ytimg.com/vi/${it.y}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span></button>`:ICO[it.i]?`<svg class="ill" viewBox="0 0 100 100" aria-hidden="true">${ICO[it.i]}</svg>`:''}<div class="tag"><i></i>${on?'pe internet':'în lume'}</div><h2>${esc(it.t)}</h2><p>${esc(it.x)}</p>${it.v?`<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(it.v)}" target="_blank" rel="noopener">▶ Vezi clipul</a>`:''}${it.u&&/^https:\/\//.test(it.u)?`<a href="${esc(it.u)}" target="_blank" rel="noopener">sursa: ${esc(it.s||'link')} ↗</a>`:''}<div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div>`;out.push(d)});
+  return out}
+function card(t){
+  let h='',cls=t;
+  if(t==='k'){const[f,s,sol,san,ex]=take('k',CH);h=`<div class="tag"><i></i>șah · mat într-o mutare</div><h2 style="font-size:clamp(20px,5.4vw,28px);margin-bottom:12px">Mută ${s==='w'?'albul':'negrul'} și dă mat.</h2><div class="bd" data-side="${s}" data-sol="${sol}" data-san="${san}" data-ex="${ex}" data-w="0">${boardHTML(f,s)}</div><p class="rec">Atinge piesa, apoi pătratul.</p>`}
+  if(t==='fl'){const f=take('fl',FL),o=[f[0]];const tw=f[0]==='România'?'Ciad':f[0]==='Ciad'?'România':null;if(tw)o.push(tw);
+    while(o.length<4){const x=FL[Math.floor(Math.random()*FL.length)][0];if(!o.includes(x))o.push(x)}o.sort(()=>Math.random()-.5);
+    h=`<div class="tag"><i></i>ghicește steagul</div>${flagHTML(f)}<div class="opts two" data-k="${o.indexOf(f[0])}">${o.map((x,i)=>`<button data-i="${i}">${x}</button>`).join('')}</div>`}
+  if(t==='v'){const vs=[['pend','Pendule care se aliniază'],['spiro','Spirală hipnotică'],['orbit','Mini galaxie']],[k,nm]=vs[Math.floor(Math.random()*vs.length)];
+    h=`<canvas class="cv" data-k="${k}"></canvas><div class="tag"><i></i>pauză de creier</div><h2 style="font-size:clamp(20px,5.4vw,28px)">${nm}. Uită-te 10 secunde.</h2>`}
+  if(t==='m'){h=`<div class="tag"><i></i>calcul rapid · 20 de secunde</div><h2>Câte rezolvi?</h2><div class="mg"><button class="pad mst">Start</button></div><p class="rec"></p>`}
+  if(t==='ai'){h=`<div class="tag"><i></i>ochitorul · 15 secunde</div><h2 style="margin-bottom:8px">Lovește țintele.</h2><div class="area"><button class="st">Start</button></div><p class="rec"></p>`}
+  if(t==='f'){const[a,b]=take('f',F);h=`<div class="tag"><i></i>știai că</div><h2>${a}</h2><p>${b}</p>`}
+  if(t==='q'){const[a,o,k]=take('q',Q);h=`<div class="tag"><i></i>quiz rapid</div><h2>${a}</h2><div class="opts" data-k="${k}">${o.map((x,i)=>`<button data-i="${i}">${x}</button>`).join('')}</div>`;cls+=' big'}
+  if(t==='a'){const[a,k,e]=take('a',A);h=`<div class="tag"><i></i>adevărat sau fals</div><h2>${a}</h2><div class="opts two af" data-k="${k}" data-e="${e}"><button data-i="1">Adevărat</button><button data-i="0">Fals</button></div>`;cls+=' big'}
+  if(t==='w'){const[a,b]=take('w',W);h=`<div class="tag"><i></i>ai prefera</div><h2>Alege, n-ai voie „niciuna”.</h2><div class="opts pk"><button>${a}</button><button>${b}</button></div>`}
+  if(t==='r'){const[a,b]=take('r',R);h=`<div class="tag"><i></i>ghicitoare</div><h2>${a}</h2><button class="rev" data-a="${b}">Arată răspunsul</button>`;cls+=' big'}
+  if(t==='s'){h=`<div class="tag"><i></i>gând de duș</div><h2>${take('s',S)}</h2>`;cls+=' big'}
+  if(t==='h'){const[a,b]=take('h',H);h=`<div class="tag"><i></i>${a}</div><h2>${b}</h2>`;cls+=' big'}
+  if(t==='x'){h=`<div class="tag"><i></i>test de reflexe</div><h2>Apasă când se face verde.</h2><button class="pad">Apasă ca să începi</button><p class="rec"></p>`}
+  if(t==='t'){h=`<div class="tag"><i></i>provocare</div><h2>Câte tap-uri dai în 5 secunde?</h2><button class="pad tp">Start</button><p class="rec"></p>`}
+  if(t==='g'){h=`<div class="tag"><i></i>ghicește numărul</div><h2>M-am gândit la un număr de la 1 la 100.</h2><form class="gu" data-n="${1+Math.floor(Math.random()*100)}" data-c="0"><input type="number" inputmode="numeric" min="1" max="100" placeholder="?" aria-label="Numărul tău"><button>Hai</button></form><p class="rec">Ai 7 încercări. Se poate, dacă știi căutare binară.</p>`}
+  const d=document.createElement('section');d.className='c '+cls;
+  d.innerHTML=h+`<div class="side"><button class="lk" aria-label="Like">${heart}</button><button class="nx" aria-label="Următorul">${skip}</button></div>`;
+  return d;
+}
+let newsDone=false;
+function more(k){if(!newsDone){newsDone=true;const nc=newsCards();nc.forEach(c=>{feed.appendChild(c);io.observe(c)});if(nc.length)n=1}for(let i=0;i<k;i++){let t=types[Math.floor(Math.random()*types.length)];if(n===0)t='f';const c=card(t);if(n===0)c.insertAdjacentHTML('beforeend','<div class="hint">dă scroll în sus · pune și muzică ↙</div>');feed.appendChild(c);io.observe(c);n++}}
+let xp=+LS.get('scroll_xp')||0,combo=0;
+const lvl=x=>Math.floor(Math.sqrt(x/40))+1,need=L=>40*(L-1)*(L-1);
+const toastEl=document.getElementById('toast'),xpb=document.querySelector('#xpb i');let tT;
+function toast(s,big){toastEl.textContent=s;toastEl.className='show'+(big?' lv':'');clearTimeout(tT);tT=setTimeout(()=>toastEl.className='',big?1800:1000)}
+function addXp(g,label){const L0=lvl(xp);xp+=g;LS.set('scroll_xp',xp);upd();if(lvl(xp)>L0)toast('NIVEL '+lvl(xp)+'!',1);else toast('+'+g+' XP'+(label||''))}
+function gain(ok,base){if(!ok){if(combo>2)toast('combo pierdut');combo=0;return}combo++;const m=Math.min(combo,5);addXp(base*m,m>1?' · combo x'+m:'')}
+function upd(){const L=lvl(xp);cnt.textContent=`niv ${L} · ${xp} XP · ${likes} ♥`;xpb.style.width=Math.min(100,(xp-need(L))/(need(L+1)-need(L))*100)+'%'}
+const io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting&&!e.target.dataset.v){e.target.dataset.v=1;seen++;upd();if(feed.children.length-[...feed.children].indexOf(e.target)<4)more(8)}}},{threshold:.6});
+let best=+LS.get('scroll_best')||null,tbest=+LS.get('scroll_taps')||0;
+feed.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target,inp=f.querySelector('input'),rec=f.parentElement.querySelector('.rec');
+  if(f.dataset.d)return;const v=Math.round(+inp.value);if(!v||v<1||v>100){rec.textContent='Între 1 și 100, bro.';return}
+  const c=++f.dataset.c,N=+f.dataset.n;inp.value='';
+  if(v===N){f.dataset.d=1;rec.textContent=`Da, ${N}! Din ${c} încercări. ${c<=7?'Curat.':'Merge și mai bine.'}`;inp.disabled=true;addXp(Math.max(5,45-5*c))}
+  else rec.textContent=`${v}? Mai ${v<N?'mare':'mic'}. (încercarea ${c})`;
+});
+feed.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.closest('form'))return;
+  const c=b.closest('.c');
+  if(b.classList.contains('yt')){const f=document.createElement('iframe');f.className='yt';f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.y+'?autoplay=1&playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;b.replaceWith(f);return}
+  if(b.parentElement.classList.contains('bd')){chess(b);return}
+  if(b.classList.contains('mst')||b.classList.contains('mo')){mathG(b);return}
+  if(b.classList.contains('st')||b.classList.contains('tg')){aim(b);return}
+  if(b.classList.contains('lk')){b.classList.toggle('on');likes+=b.classList.contains('on')?1:-1;LS.set('scroll_likes',likes);upd();return}
+  if(b.classList.contains('nx')){c.nextElementSibling&&c.nextElementSibling.scrollIntoView({behavior:'smooth'});return}
+  const o=b.parentElement;
+  if(o.dataset.k!==undefined&&!o.dataset.d){o.dataset.d=1;const k=+o.dataset.k,good=+b.dataset.i===k;
+    [...o.children].forEach(x=>x.classList.add(+x.dataset.i===k?'ok':'no'));b.textContent+=good?' ✓':' ✗';gain(good,10);
+    if(o.dataset.e){const p=document.createElement('p');p.className='expl';p.textContent=(good?'Corect! ':'Nope. ')+o.dataset.e;o.after(p)}return}
+  if(o.classList.contains('pk')&&!o.dataset.d){o.dataset.d=1;b.classList.add('pick');[...o.children].forEach(x=>{if(x!==b)x.classList.add('no')});return}
+  if(b.classList.contains('rev')){const a=document.createElement('div');a.className='ans';a.textContent=b.dataset.a;b.replaceWith(a);return}
+  if(b.classList.contains('tp')){taps(b,c.querySelector('.rec'));return}
+  if(b.classList.contains('pad'))react(b,c.querySelector('.rec'));
+});
+function taps(p,rec){
+  const st=p.dataset.s||'idle';
+  if(st==='run'){p._n++;p.textContent=p._n;return}
+  if(st==='lock')return;
+  p.dataset.s='run';p._n=0;p.classList.remove('done');p.textContent='TAP!';
+  setTimeout(()=>{p.dataset.s='lock';p.classList.add('done');const k=p._n;if(k>tbest){tbest=k;LS.set('scroll_taps',k)}
+    p.textContent=k+' tap-uri';addXp(Math.max(1,Math.floor(k/3)));rec.textContent=(k>45?'Degete de oțel. ':k>30?'Solid. ':'Încălzirea a fost asta? ')+'Record: '+tbest;
+    setTimeout(()=>{p.dataset.s='idle';p.textContent='Iar'},900)},5000);
+}
+function react(p,rec){
+  const st=p.dataset.s||'idle';
+  if(st==='idle'||st==='done'){p.dataset.s='wait';p.className='pad';p.textContent='Așteaptă…';p._t=setTimeout(()=>{p.dataset.s='go';p.classList.add('go');p.textContent='ACUM!';p._g=performance.now()},1200+Math.random()*2500)}
+  else if(st==='wait'){clearTimeout(p._t);p.dataset.s='done';p.classList.add('bad');p.textContent='Prea devreme, bro. Iar.'}
+  else if(st==='go'){const ms=Math.round(performance.now()-p._g);p.dataset.s='done';p.className='pad';p.textContent=ms+' ms · apasă iar';if(!best||ms<best){best=ms;LS.set('scroll_best',ms)}
+    rec.textContent=(ms<200?'Ok, ești rapid pe bune. ':ms<300?'Decent. ':'Ai adormit? ')+'Recordul tău: '+best+' ms';addXp(ms<220?20:ms<300?10:3)}
+}
+function chess(b){
+  const bd=b.parentElement,side=bd.dataset.side,rec=bd.parentElement.querySelector('.rec');if(bd.dataset.done)return;
+  const sel=bd.querySelector('.sel');
+  if(b.dataset.c===side){if(sel)sel.classList.remove('sel');b.classList.add('sel');return}
+  if(!sel)return;
+  const mv=sel.dataset.sq+b.dataset.sq;sel.classList.remove('sel');
+  if(mv===bd.dataset.sol){bd.dataset.done=1;b.innerHTML=sel.innerHTML;b.dataset.c=side;sel.innerHTML='';sel.dataset.c='';b.classList.add('hit');
+    rec.textContent=bd.dataset.san+' — mat! '+bd.dataset.ex;gain(true,20)}
+  else{const w=++bd.dataset.w;gain(false);
+    if(w>=2){bd.dataset.done=1;bd.querySelector(`[data-sq="${bd.dataset.sol.slice(2)}"]`).classList.add('hit');bd.querySelector(`[data-sq="${bd.dataset.sol.slice(0,2)}"]`).classList.add('sel');rec.textContent='Era '+bd.dataset.san+'. '+bd.dataset.ex}
+    else rec.textContent='Nu e mat. Mai ai o încercare.'}
+}
+let mbest=+LS.get('scroll_math')||0,abest=+LS.get('scroll_aim')||0;
+function mq(){const t=Math.floor(Math.random()*3);let a,b,r,s;
+  if(t===0){a=10+Math.floor(Math.random()*90);b=10+Math.floor(Math.random()*90);r=a+b;s='+'}
+  else if(t===1){a=20+Math.floor(Math.random()*80);b=1+Math.floor(Math.random()*a);r=a-b;s='−'}
+  else{a=2+Math.floor(Math.random()*11);b=2+Math.floor(Math.random()*11);r=a*b;s='×'}
+  const o=[r];while(o.length<3){const x=r+(Math.floor(Math.random()*10)+1)*(Math.random()<.5?-1:1);if(x>=0&&!o.includes(x))o.push(x)}
+  return{q:`${a} ${s} ${b}`,r,o:o.sort(()=>Math.random()-.5)}}
+function mathG(b){
+  const g=b.closest('.mg'),rec=g.parentElement.querySelector('.rec');
+  if(b.classList.contains('mst')){g._s=0;g._end=performance.now()+20000;
+    const draw=()=>{const Q=mq();g._r=Q.r;g.innerHTML=`<div class="big1">${Q.q}</div><div class="opts" style="grid-template-columns:repeat(3,1fr)">${Q.o.map(x=>`<button class="mo" data-v="${x}" style="text-align:center">${x}</button>`).join('')}</div>`};g._draw=draw;draw();
+    const tick=()=>{const left=Math.ceil((g._end-performance.now())/1000);if(left<=0){g.innerHTML='<button class="pad mst">Iar</button>';if(g._s>mbest){mbest=g._s;LS.set('scroll_math',mbest)}
+      rec.textContent=`${g._s} corecte. ${g._s>=15?'Calculator uman.':g._s>=9?'Bine.':'Mai încălzește-te.'} Record: ${mbest}`;addXp(g._s*2);return}
+      rec.textContent=`${left}s · ${g._s} corecte`;g._t=setTimeout(tick,250)};tick();return}
+  if(+b.dataset.v===g._r){g._s++;g._draw()}else{b.classList.add('no');g._end-=2000}
+}
+function aim(b){
+  const ar=b.closest('.area'),rec=ar.parentElement.querySelector('.rec');
+  const spawn=()=>{ar.innerHTML=`<button class="tg" aria-label="Țintă" style="left:${10+Math.random()*80}%;top:${12+Math.random()*76}%"></button>`};
+  if(b.classList.contains('st')){ar._h=0;ar._end=performance.now()+15000;spawn();
+    const tick=()=>{const left=Math.ceil((ar._end-performance.now())/1000);if(left<=0){ar.innerHTML='<button class="st">Iar</button>';if(ar._h>abest){abest=ar._h;LS.set('scroll_aim',abest)}
+      rec.textContent=`${ar._h} ținte. ${ar._h>=25?'Aimbot detectat.':ar._h>=15?'Solid.':'Ochelarii unde-s?'} Record: ${abest}`;addXp(ar._h);return}
+      rec.textContent=`${left}s · ${ar._h} ținte`;setTimeout(tick,250)};tick();return}
+  ar._h++;spawn();
+}
+// animații satisfying
+const vis=new Set();let pulse=0;
+const vio=new IntersectionObserver(es=>{for(const e of es){const cv=e.target;if(e.isIntersecting){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.height*d;cv._d=d;vis.add(cv)}else vis.delete(cv)}},{threshold:.2});
+new MutationObserver(()=>{for(const cv of feed.querySelectorAll('canvas.cv:not([data-o])')){cv.dataset.o=1;vio.observe(cv)}}).observe(feed,{childList:true});
+for(const cv of feed.querySelectorAll('canvas.cv')){cv.dataset.o=1;vio.observe(cv)}
+function frame(ts){
+  const t=ts/1000;pulse*=.9;
+  for(const cv of vis){const x=cv.getContext('2d'),W=cv.width,H=cv.height,d=cv._d,k=cv.dataset.k,cx=W/2,cy=H*.6;
+    if(k==='pend'){x.fillStyle='#07070c';x.fillRect(0,0,W,H);const N=18;
+      for(let i=0;i<N;i++){const fr=(20+i)/40,px=cx+Math.sin(t*fr*Math.PI*2/3)*W*.38,py=H*.3+i*(H*.6/N);
+        x.fillStyle=`hsl(${i*20+t*20},90%,60%)`;x.beginPath();x.arc(px,py,(6+pulse*5)*d,0,7);x.fill()}}
+    if(k==='spiro'){x.fillStyle='rgba(7,7,12,.18)';x.fillRect(0,0,W,H);x.lineWidth=2*d;
+      for(let i=0;i<48;i++){const a=i/48*Math.PI*2+t*.4,r=Math.min(W,H)*(.18+.2*Math.sin(t*1.3+i*.5))*(1+pulse*.15);
+        x.strokeStyle=`hsl(${i*7.5+t*40},90%,62%)`;x.beginPath();x.moveTo(cx+Math.cos(a)*r*.3,cy+Math.sin(a)*r*.3);x.lineTo(cx+Math.cos(a+1.2)*r,cy+Math.sin(a+1.2)*r);x.stroke()}}
+    if(k==='orbit'){x.fillStyle='rgba(7,7,12,.12)';x.fillRect(0,0,W,H);
+      for(let i=0;i<140;i++){const r=(20+i*2.2)*d,a=t*(2.2-i*.012)+i*2.4;x.fillStyle=`hsl(${200+i*1.2},90%,${55+pulse*20}%)`;
+        x.beginPath();x.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.55,(1.5+(i%5===0?2:0)+pulse*1.5)*d,0,7);x.fill()}}}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+function boot(){more(10);upd()}
+if(MEDIA){fetch('news.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.items){NEWS.d=j.d;NEWS.items=j.items}}).catch(()=>{}).finally(boot)}else boot();
+
+// ================= MUZICĂ generată live =================
+const mu=document.getElementById('mu'),ml=document.getElementById('ml'),stB=document.getElementById('st'),sn=document.getElementById('sn'),sec=document.getElementById('sec');
+const mid=m=>440*Math.pow(2,(m-69)/12);
+const STY=[
+ {n:'lo-fi',bpm:80,sw:.18,prog:[[57,60,64,67],[53,57,60,64],[48,52,55,59],[55,59,62,65]],bass:[45,41,36,43],
+  sc:[0,3,5,7,10],root:69,pad:'triangle',lead:'sine',pv:.05,lv:.08,
+  K:'x......x..x.....',S:'....x.......x...',HH:'x.x.x.x.x.x.x.x.',bp:'x.........x.....',cut:2400,crackle:.35},
+ {n:'8-bit',bpm:140,sw:0,prog:[[60,64,67],[55,59,62],[57,60,64],[53,57,60]],bass:[48,43,45,41],
+  sc:[0,2,4,7,9],root:72,pad:'square',lead:'square',pv:.025,lv:.06,arp:1,
+  K:'x...x...x...x...',S:'....x.......x..x',HH:'..x...x...x...x.',bp:'x.x.x.x.x.x.x.x.',cut:7000,crackle:0},
+ {n:'phonk',bpm:140,sw:.08,prog:[[57,60,64],[53,57,60],[52,56,59],[52,56,59]],bass:[33,29,28,28],
+  sc:[0,3,5,7,8],root:69,pad:'sawtooth',lead:'cow',pv:.015,lv:.09,b808:1,
+  K:'x.....x...x.....',S:'........x.......',HH:'x.xxx.x.x.xxx.xx',bp:'x.....x...x.....',cut:4500,crackle:.1},
+ {n:'synthwave',bpm:104,sw:0,prog:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],bass:[45,41,36,43],
+  sc:[0,2,3,7,8],root:69,pad:'sawtooth',lead:'sawtooth',pv:.03,lv:.05,arp:1,
+  K:'x...x...x...x...',S:'....x.......x...',HH:'..x...x...x...x.',bp:'xxxxxxxxxxxxxxxx',cut:3200,crackle:0}
+];
+const SECS=[['intro',{p:1}],['vers',{p:1,b:1,k:1,h:1}],['refren',{p:1,b:1,k:1,h:1,s:1,l:1}],['pauză',{p:1,l:1}],['drop',{p:1,b:1,k:1,h:1,s:1,l:1,fill:1}]];
+let ac=null,master,lp,nb,crG,timer=null,step=0,nextT=0,on=false,si=+LS.get('scroll_style')||0,motif=[],secI=0;
+sn.textContent=STY[si].n;
+function newMotif(){const st=STY[si];motif=[];for(let i=0;i<16;i++)motif.push(Math.random()<(i%4===0?.6:i%2?.2:.35)?Math.floor(Math.random()*st.sc.length)+(Math.random()<.2?5:0):-1)}
+function init(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain();master.gain.value=0;
+  lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=STY[si].cut;
+  const comp=ac.createDynamicsCompressor();master.connect(lp);lp.connect(comp);comp.connect(ac.destination);
+  nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const cr=ac.createBufferSource(),cb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),cd=cb.getChannelData(0);
+  for(let i=0;i<cd.length;i++)cd[i]=Math.random()<.0008?(Math.random()*2-1)*.6:(Math.random()*2-1)*.012;
+  cr.buffer=cb;cr.loop=true;crG=ac.createGain();crG.gain.value=STY[si].crackle;cr.connect(crG);crG.connect(master);cr.start();
+}
+function tone(f,t,dur,type,vol,atk,glide){const o=ac.createOscillator(),g=ac.createGain();
+  if(type==='cow'){o.type='square';const o2=ac.createOscillator();o2.type='square';o2.frequency.value=f*1.48;o2.connect(g);o2.start(t);o2.stop(t+dur+.05)}else o.type=type;
+  o.frequency.setValueAtTime(f,t);if(glide)o.frequency.exponentialRampToValueAtTime(glide,t+dur*.5);o.detune.value=(Math.random()-.5)*10;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+atk);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
+function noise(t,dur,vol,ft,ff){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type=ft;f.frequency.value=ff;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+function kick(t,big){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(big?150:130,t);o.frequency.exponentialRampToValueAtTime(42,t+.16);
+  g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.0001,t+.38);o.connect(g);g.connect(master);o.start(t);o.stop(t+.42);
+  const dl=Math.max(0,(t-ac.currentTime)*1000);setTimeout(()=>{pulse=1;document.documentElement.style.setProperty('--p',1);setTimeout(()=>document.documentElement.style.setProperty('--p',0),110)},dl)}
+function play(i,t){
+  const st=STY[si],S16=60/st.bpm/4,bar=Math.floor(i/16),s=i%16,ch=bar%4;
+  if(s===0&&bar%8===0){secI=bar===0?0:1+Math.floor(Math.random()*(SECS.length-1));if(bar%16===0)newMotif();const nm=SECS[secI][0];setTimeout(()=>{sec.textContent=on?'♪ '+st.n+' · '+nm:''},Math.max(0,(t-ac.currentTime)*1000))}
+  const L=SECS[secI][1],last=bar%8===7;
+  if(L.p){if(st.arp){if(s%2===0){const c=st.prog[ch];tone(mid(c[(s/2)%c.length]+12),t,S16*1.6,st.pad,st.pv*1.4,.005)}}
+    else if(s===0)st.prog[ch].forEach(nn=>tone(mid(nn),t,S16*16,st.pad,st.pv,.25))}
+  if(L.b&&st.bp[s]==='x'){if(st.b808)tone(mid(st.bass[ch]),t,S16*5,'sine',.55,.005,s===10&&Math.random()<.5?mid(st.bass[ch]+12):0);else tone(mid(st.bass[ch]),t,S16*(st.bp==='xxxxxxxxxxxxxxxx'?.9:3),st.n==='8-bit'?'triangle':'sine',.3,.01)}
+  if(L.k&&st.K[s]==='x')kick(t,st.b808);
+  if(L.s&&st.S[s]==='x'){noise(t,.2,.3,'bandpass',st.n==='synthwave'?1200:1800);if(st.n==='synthwave')noise(t,.45,.08,'highpass',3000)}
+  if(L.h&&st.HH[s]==='x'){noise(t,.04,s%4?.05:.09,'highpass',7500);if(st.b808&&last&&s>11){noise(t+S16/3,.03,.05,'highpass',8000);noise(t+2*S16/3,.03,.05,'highpass',8000)}}
+  if(L.fill&&last&&s>=12)noise(t,.1,.15,'bandpass',2500);
+  if(L.l&&motif[s]>=0){const m=motif[s],deg=st.sc[m%st.sc.length]+(m>=st.sc.length?12:0)+(ch===1?-2:0);tone(mid(st.root+deg),t,S16*(st.lead==='sine'?4:2),st.lead,st.lv,.005)}
+}
+function sched(){const S16=60/STY[si].bpm/4;while(nextT<ac.currentTime+.15){const sw=(step%2)?S16*STY[si].sw:0;play(step,nextT+sw);nextT+=S16;step++}}
+function setStyle(){sn.textContent=STY[si].n;LS.set('scroll_style',si);if(ac){lp.frequency.setTargetAtTime(STY[si].cut,ac.currentTime,.1);crG.gain.value=STY[si].crackle;step=0;newMotif()}}
+mu.addEventListener('click',()=>{
+  try{
+    if(!ac){init();newMotif()}
+    on=!on;mu.classList.toggle('on',on);ml.textContent=on?'pauză':'muzică';
+    if(on){ac.resume();step=0;nextT=ac.currentTime+.1;master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(.75,ac.currentTime,.3);timer=setInterval(sched,40)}
+    else{sec.textContent='';master.gain.setTargetAtTime(0,ac.currentTime,.15);clearInterval(timer);setTimeout(()=>{if(!on)ac.suspend()},600)}
+  }catch(e){ml.textContent='fără sunet aici'}
+});
+stB.addEventListener('click',()=>{si=(si+1)%STY.length;setStyle();if(!on)mu.click()});
+}
+</script>
+</body>
+</html>
