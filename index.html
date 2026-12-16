@@ -104,17 +104,28 @@ p{margin:0;max-width:38ch;font-size:17px;opacity:.92;position:relative;z-index:1
 #pl{position:fixed;left:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 80px)}
 #pl button{display:flex;align-items:center;gap:8px;border:0;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font:700 14px Inter,sans-serif;padding:0 14px;min-height:44px;cursor:pointer;backdrop-filter:blur(8px);white-space:nowrap}
 #pl button.on{background:#fff;color:#111}
+#pl button[hidden]{display:none}
 .eq{display:flex;gap:2px;align-items:flex-end;height:14px}
 .eq s{width:3px;height:4px;background:currentColor;border-radius:2px}
 .on .eq s{animation:eq .9s ease-in-out infinite}
 .on .eq s:nth-child(2){animation-delay:.3s}.on .eq s:nth-child(3){animation-delay:.6s}
 @keyframes eq{50%{height:14px}}
 #sec{font-size:13px;font-weight:600;opacity:.8;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#rad{position:fixed;left:12px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 54px);z-index:7;width:224px;border-radius:16px;overflow:hidden;background:#111;color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+#rad[hidden],#pl.rd #st,#pl.rd #sec{display:none}
+#radh{display:flex;align-items:center;gap:8px;padding:8px 4px 8px 12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#radt{flex:1;font-size:13px;line-height:1.3}
+#radt b,#radt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radt span{opacity:.7}
+#rad button{width:44px;height:44px;border:0;background:transparent;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+#rad button svg{width:20px;height:20px}
+#radv,#radv iframe{display:block;width:224px;height:200px;border:0;background:#000}
 </style>
 <div id="top"><b>scroll.</b><div id="xp"><span id="cnt">niv 1 · 0 XP</span><span id="xpb"><i></i></span></div></div>
 <div id="toast"></div>
 <div id="feed"></div>
-<div id="pl"><button id="mu" aria-label="Pornește muzica"><span class="eq"><s></s><s></s><s></s></span><span id="ml">muzică</span></button><button id="st" aria-label="Schimbă stilul">stil: <span id="sn">lo-fi</span></button><span id="sec"></span></div>
+<div id="pl"><button id="mu" aria-label="Pornește muzica"><span class="eq"><s></s><s></s><s></s></span><span id="ml">muzică</span></button><button id="st" aria-label="Schimbă stilul">stil: <span id="sn">lo-fi</span></button><button id="rb" aria-label="Pornește radioul" hidden><span class="eq"><s></s><s></s><s></s></span>radio</button><span id="sec"></span></div>
+<div id="rad" hidden><div id="radh"><div id="radt"><b></b><span></span></div><button id="radn" aria-label="Piesa următoare"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l11 8-11 8zM17 4h3v16h-3z"/></svg></button><button id="radx" aria-label="Închide radioul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="radv"></div></div>
 <script>
 {
 const F=[
@@ -313,7 +324,7 @@ block:'<polygon points="50,14 84,32 50,50 16,32" fill="#4ade80"/><polygon points
 tv:'<rect x="12" y="24" width="76" height="52" rx="8" fill="#111827"/><rect x="18" y="30" width="64" height="40" rx="4" fill="#38bdf8"/><path d="M38 12l12 12 12-12" stroke="#111827" stroke-width="5" fill="none"/><circle cx="50" cy="50" r="10" fill="#fff" opacity=".8"/>',
 chart:'<rect x="16" y="56" width="16" height="26" rx="3" fill="#f43f5e"/><rect x="42" y="36" width="16" height="46" rx="3" fill="#facc15"/><rect x="68" y="18" width="16" height="64" rx="3" fill="#22c55e"/>'};
 const thumb=id=>`<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">▶</span>`;
-let ytSound=false;
+let ytSound=false,radOn=false;
 function ytOn(el){if(el._on)return;if(el.classList.contains('ttk'))return tkOn(el);el._on=1;const id=el.dataset.y;
   el.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0&iv_load_policy=3&enablejsapi=1&loop=1&playlist=${id}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>${ytSound?'':'<button class="snd">🔊 Dă-i sonor</button>'}`;
   if(ytSound){const fr=el.querySelector('iframe');fr.addEventListener('load',()=>setTimeout(()=>ytCmd(fr,'unMute'),400))}}
@@ -379,7 +390,7 @@ feed.addEventListener('click',e=>{
   const yv=e.target.closest('.yt,.ttk');if(yv&&!yv._on){ytOn(yv);return}
   const b=e.target.closest('button');if(!b||b.closest('form'))return;
   const c=b.closest('.c');
-  if(b.classList.contains('snd')){const fr=b.parentElement.querySelector('iframe');ytSound=true;if(b.parentElement.classList.contains('ttk')){tkCmd(fr,'unMute');tkCmd(fr,'play')}else{ytCmd(fr,'unMute');ytCmd(fr,'playVideo')}b.remove();if(typeof on!=='undefined'&&on)mu.click();return}
+  if(b.classList.contains('snd')){const fr=b.parentElement.querySelector('iframe');ytSound=true;if(b.parentElement.classList.contains('ttk')){tkCmd(fr,'unMute');tkCmd(fr,'play')}else{ytCmd(fr,'unMute');ytCmd(fr,'playVideo')}b.remove();if(radOn)radStop();if(typeof on!=='undefined'&&on)mu.click();return}
   if(b.parentElement.classList.contains('bd')){chess(b);return}
   if(b.classList.contains('mst')||b.classList.contains('mo')){mathG(b);return}
   if(b.classList.contains('st')||b.classList.contains('tg')){aim(b);return}
@@ -525,6 +536,7 @@ function play(i,t){
 function sched(){const S16=60/STY[si].bpm/4;while(nextT<ac.currentTime+.15){const sw=(step%2)?S16*STY[si].sw:0;play(step,nextT+sw);nextT+=S16;step++}}
 function setStyle(){sn.textContent=STY[si].n;LS.set('scroll_style',si);if(ac){lp.frequency.setTargetAtTime(STY[si].cut,ac.currentTime,.1);crG.gain.value=STY[si].crackle;step=0;newMotif()}}
 mu.addEventListener('click',()=>{
+  if(radOn)radStop();
   try{
     if(!ac){init();newMotif()}
     on=!on;mu.classList.toggle('on',on);ml.textContent=on?'pauză':'muzică';
@@ -533,6 +545,39 @@ mu.addEventListener('click',()=>{
   }catch(e){ml.textContent='fără sunet aici'}
 });
 stB.addEventListener('click',()=>{si=(si+1)%STY.length;setStyle();if(!on)mu.click()});
+
+// ================= RADIO TikTok (playerul oficial YouTube, piesele din radio.json) =================
+const rb=document.getElementById('rb'),rad=document.getElementById('rad'),radh=document.getElementById('radh'),rT=document.querySelector('#radt b'),rA=document.querySelector('#radt span'),plb=document.getElementById('pl');
+let RL=[],rp=null,rReady=false,ri=0,rBad=0,rW=null,rApi=false;
+if(MEDIA)fetch('radio.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{RL=((j&&j.items)||[]).filter(x=>/^[\w-]{11}$/.test(x.y||''));if(RL.length){ri=Math.floor(Math.random()*RL.length);rb.hidden=false}}).catch(()=>{});
+function radMsg(a,b){rT.textContent=a;rA.textContent=b||''}
+function radShow(){const x=RL[ri];radMsg(x.t,x.a)}
+function radWatch(){clearTimeout(rW);rW=setTimeout(()=>{if(radOn&&rReady&&rp.getPlayerState()!==1&&rp.getPlayerState()!==3)radMsg('Apasă ▶ în player',RL[ri].t)},3500)}
+function radPlay(){radShow();if(rReady){rp.loadVideoById(RL[ri].y);radWatch()}}
+function radNext(){ri=(ri+1)%RL.length;radPlay()}
+function radMake(){if(rp)return;const h=document.createElement('div');document.getElementById('radv').appendChild(h);
+  rp=new YT.Player(h,{width:224,height:200,videoId:RL[ri].y,playerVars:{autoplay:1,playsinline:1,rel:0},events:{
+    onReady:()=>{rReady=true;if(radOn){rp.loadVideoById(RL[ri].y);radWatch()}else rp.stopVideo()},
+    onStateChange:e=>{if(!radOn){if(e.data===1)rp.pauseVideo();return}if(e.data===1){rBad=0;clearTimeout(rW);radShow()}if(e.data===0)radNext()},
+    onError:()=>{if(!radOn)return;if(++rBad>=RL.length){clearTimeout(rW);radMsg('Nu merge nicio piesă','încearcă mai târziu');return}setTimeout(()=>{if(radOn)radNext()},600)}}})}
+function radStart(){if(on)mu.click();radOn=true;rBad=0;rad.hidden=false;rb.classList.add('on');plb.classList.add('rd');
+  if(ytSound){ytSound=false;feed.querySelectorAll('.yt,.ttk').forEach(el=>{if(el._on){ytOff(el);ytOn(el)}})}
+  if(rp){radPlay();return}
+  radShow();
+  if(window.YT&&YT.Player){radMake();return}
+  if(rApi)return;rApi=true;window.onYouTubeIframeAPIReady=radMake;
+  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{rApi=false;sc.remove();radMsg('Playerul nu s-a încărcat','verifică netul și încearcă iar')};document.head.appendChild(sc)}
+function radStop(){radOn=false;clearTimeout(rW);if(rReady)rp.pauseVideo();rad.hidden=true;rb.classList.remove('on');plb.classList.remove('rd')}
+rb.addEventListener('click',()=>radOn?radStop():radStart());
+document.getElementById('radn').addEventListener('click',()=>{rBad=0;radNext()});
+document.getElementById('radx').addEventListener('click',radStop);
+// tragi de bara cu titlul ca să muți playerul
+let dg=null;
+function radTo(x,y){rad.style.left=Math.max(4,Math.min(innerWidth-rad.offsetWidth-4,x))+'px';rad.style.top=Math.max(4,Math.min(innerHeight-rad.offsetHeight-4,y))+'px';rad.style.bottom='auto'}
+radh.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const b=rad.getBoundingClientRect();dg=[e.clientX-b.left,e.clientY-b.top];radh.setPointerCapture(e.pointerId)});
+radh.addEventListener('pointermove',e=>{if(dg)radTo(e.clientX-dg[0],e.clientY-dg[1])});
+for(const n of['pointerup','pointercancel'])radh.addEventListener(n,()=>{dg=null});
+addEventListener('resize',()=>{if(!rad.hidden&&rad.style.top)radTo(rad.offsetLeft,rad.offsetTop)});
 }
 </script>
 </body>
